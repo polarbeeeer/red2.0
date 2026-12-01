@@ -111,6 +111,12 @@ h1,h2,h3{font-family:var(--display);font-weight:700;margin:0;text-wrap:balance;l
 @media (prefers-reduced-motion:no-preference){.pop{animation:pop .35s ease-out}}
 @keyframes pop{0%{transform:scale(.85);opacity:.3}100%{transform:none;opacity:1}}
 
+/* 旁白 */
+.evlabel{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700;color:var(--muted);letter-spacing:.04em}
+.narr{font-family:var(--display);font-size:19px;line-height:1.8;margin:16px 0 20px;color:var(--ink)}
+@media (prefers-reduced-motion:no-preference){.fadein{animation:fadein .5s ease-out}}
+@keyframes fadein{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:none}}
+
 /* 一年後 */
 .rows{display:grid;gap:8px;margin:14px 0}
 .row{display:flex;justify-content:space-between;gap:12px;font-size:15px;border-bottom:1px solid var(--line);padding-bottom:8px}
@@ -206,7 +212,12 @@ details.backend pre{margin:10px 0 0;overflow-x:auto;font-size:12px;line-height:1
       <div class="packs" id="packs"></div>
       <div class="total">目前總額<b id="total">$200,000</b></div>
     </div>
-    <div class="card">
+    <div class="card" id="narr">
+      <div class="evlabel"><span class="qtag" id="ntag"></span><span id="nev"></span></div>
+      <p class="narr" id="ntext"></p>
+      <button class="btn" id="b-narr">接下來呢？</button>
+    </div>
+    <div class="card" id="qcard" hidden>
       <div class="qhead"><span class="qtag" id="qtag"></span><h2 style="font-size:22px" id="qtitle"></h2></div>
       <p class="scene" id="qscene"></p>
       <div class="opts" id="opts"></div>
@@ -285,7 +296,8 @@ const pct=r=>(r>=0?'+':'')+(r*100).toFixed(1)+'%';
 
 const BASE=50000;
 /* ===== 題目（寫法同喵島） =====
-   題目：{id, k:包別, t:題目, d:情境, o:[選項…]}
+   題目：{id, k:包別, ev:事件名稱, n:旁白, t:題目, d:題目下方的小字, o:[選項…]}
+   每一包會先出現旁白畫面（ev＋n），按下按鈕才出現題目和選項
    選項：{t:選項文字, h:小提示, tag:標籤, sc:{分數}, 再加上結果}
    結果寫法：
      a:50000              固定金額
@@ -294,32 +306,43 @@ const BASE=50000;
      r:"結果文字"          可用 {d}＝和 5 萬的差額、{pct}＝報酬率
    要擲骰時改用 chk：
      chk:{k:數值, p:基本成功率(%), step:每顆星加減幾%(預設 5), ok:{成功結果}, ng:{失敗結果}}
+   選項可加 bonus:{p:成功後的大成功機率(%), result:{大成功結果}}，只在 chk 成功後再抽
+   unlocks 記錄選過的劇情記號，requires 有指定記號才顯示該選項
    數值：money 正財、luck 偏財、friend 人緣、mentor 貴人（1～5 顆星，3 顆星為基準）
    分數 sc：risk 冒險、spend 花錢、save 存錢、family 家庭、growth 成長 */
 const Q=[
-{id:"P1-TABLE",k:"第一包",t:"親戚喊你上牌桌",d:"除夕夜，三叔公把麻將桌擺好，對你招手：「來啦，過年手氣最旺！」",o:[
+{id:"P1-TABLE",k:"第一包",ev:"除夕・年夜飯",
+ n:"圍爐的桌上擺滿佛跳牆、烏魚子和長年菜，電視正播著過年特別節目。吃到一半，三叔公已經把麻將桌擺好，大家起鬨：「來啦，過年手氣最旺！」",
+ t:"要不要上牌桌？",d:"口袋裡的第一包紅包，裝著 5 萬。",o:[
  {t:"梭哈 5 萬",h:"過年就是要拚",tag:"投機",sc:{risk:3},chk:{k:"luck",p:40,ok:{a:100000,r:"自摸槓上開花！整包翻倍。"},ng:{a:0,r:"連放三槍，5 萬全留在牌桌上。"}}},
- {t:"只拿 5,000 小玩",h:"輸了也不心痛",tag:"積極",sc:{risk:1},chk:{k:"luck",p:45,ok:{a:[52000,58000],r:"小贏 {d}，見好就收。"},ng:{a:45000,r:"5,000 輸光，剩下的 4.5 萬保住了。"}}},
- {t:"婉拒，去吃年菜",h:"佛跳牆比較實在",tag:"保守",sc:{risk:-1,save:1},a:50000,r:"吃了三碗佛跳牆，5 萬一塊不少。"},
- {t:"坐阿嬤旁邊幫看牌",h:"贏了有分紅",tag:"人緣",sc:{family:1},chk:{k:"friend",p:60,ok:{a:52000,r:"阿嬤胡了大牌，塞給你 2,000 元紅包。"},ng:{a:50000,r:"阿嬤今晚手氣差，沒分到，但本金還在。"}}}
+ {t:"只拿 5,000 小玩",h:"看偏財，最多輸 5,000",tag:"積極",sc:{risk:1},chk:{k:"luck",p:45,ok:{a:[52000,55000],r:"小贏 {d}，見好就收。"},ng:{a:45000,r:"5,000 輸光，剩下的 4.5 萬保住了。"}},bonus:{p:20,result:{a:58000,r:"最後一把翻盤！起身一算，竟然多贏了 {d}。"}}},
+ {t:"婉拒，繼續吃年菜",h:"佛跳牆比較實在",tag:"保守",sc:{risk:-1,save:1},a:50000,r:"吃了三碗佛跳牆，5 萬一塊不少。"},
+ {t:"坐阿嬤旁邊幫看牌",h:"贏了有分紅",tag:"人緣",sc:{family:1},unlocks:"helpedGrandma",chk:{k:"friend",p:60,ok:{a:52000,r:"阿嬤胡了大牌，塞給你 2,000 元紅包。她笑著說，下次換她幫你。"},ng:{a:50000,r:"阿嬤今晚手氣差，沒分到，但本金還在。她拍了拍你的手，說下次換她幫你。"}}}
 ]},
-{id:"P2-WANT",k:"第二包",t:"新手機、演唱會、出國，全都想要",d:"開工前，你看上一支新手機，價錢剛好 5 萬。",o:[
+{id:"P2-PHONE",k:"第二包",ev:"大年初一・拜年",
+ n:"一早跟著爸媽四處拜年。表弟一坐下就掏出最新款手機，拍照、開遊戲，親戚們圍著他直說「好清楚喔」。你偷偷看了一眼自己那支螢幕裂了一角的舊手機。",
+ t:"要不要也換一支新手機？",d:"你看上的那支新手機，價錢剛好 5 萬。",o:[
  {t:"馬上全買",h:"喜歡就要立刻擁有",tag:"享樂",sc:{spend:3},a:0,r:"新手機到手，快樂值滿格，錢包歸零。"},
  {t:"分期 24 期",h:"先享受，慢慢繳",tag:"信用消費",sc:{spend:2},chk:{k:"money",p:65,ok:{a:23500,r:"一年繳了 12 期，扣掉手續費，還剩 23,500。"},ng:{a:5000,r:"分期繳到一半，又刷了一筆耳機分期，只剩 5,000。"}}},
  {t:"等打折再買",h:"不急，等好價",tag:"精打細算",sc:{save:1,spend:-1},chk:{k:"money",p:65,ok:{a:7500,r:"等到雙 11 打 85 折，手機到手還省下 7,500。"},ng:{a:0,r:"等太久遇到漲價，最後還是原價買了。"}}},
  {t:"花一半，存一半",h:"買平價款就好",tag:"平衡",sc:{save:1},a:25000,r:"買了平價款，剩下 2.5 萬存起來。"}
 ]},
-{id:"P3-GROW",k:"第三包",t:"讓錢變大",d:"大家都說錢放著不會長大。一年後，這 5 萬會變成多少？",o:[
+{id:"P3-GROW",k:"第三包",ev:"初二・回娘家",
+ n:"跟著爸媽回外婆家，表哥一邊剝橘子一邊聊投資：「錢放銀行不會長大啦！」阿姨馬上接話：「穩穩存最實在！」大家你一言我一語，吵得比電視還大聲。",
+ t:"這包紅包，要怎麼讓它長大？",d:"一年後，這 5 萬會變成多少？",o:[
  {t:"定期定額",h:"每月固定扣款",tag:"穩健投資",sc:{save:2,risk:1},pct:[3,8],k:"money",ps:1,r:"每月固定扣款，一年報酬 {pct}。"},
  {t:"定存",h:"利息少但穩",tag:"保守儲蓄",sc:{save:2,risk:-1},a:50850,r:"一年期定存，利率 1.7%，穩穩多了 850 元。"},
- {t:"全押一檔熱門股",h:"大家都在討論",tag:"積極投資",sc:{risk:3},chk:{k:"luck",p:55,ok:{pct:[0,60],r:"飆股真的飆了，報酬 {pct}。"},ng:{pct:[-40,0],r:"追高被套，報酬 {pct}。"}}},
+ {t:"跟表哥全押熱門股",h:"大家都在討論",tag:"積極投資",sc:{risk:3},chk:{k:"luck",p:55,ok:{pct:[0,60],r:"飆股真的飆了，報酬 {pct}。"},ng:{pct:[-40,0],r:"追高被套，報酬 {pct}。"}}},
  {t:"報課考證照",h:"投資自己",tag:"自我投資",sc:{growth:3},chk:{k:"mentor",p:60,ok:{a:80000,r:"學費花了 3 萬，證照幫你接到案子，賺回 6 萬。"},ng:{a:20000,r:"學費花了 3 萬，證照拿到了，還沒派上用場。"}}}
 ]},
-{id:"P4-MOM",k:"第四包",t:"媽媽說：「我先幫你保管」",d:"最後一包剛拿出來，媽媽就伸出手了。",o:[
+{id:"P4-MOM",k:"第四包",ev:"初五・收假前夕",
+ n:"年假最後一天，你坐在床上數著紅包袋，盤算接下來怎麼安排。房門被輕輕推開，媽媽笑咪咪地伸出手。",
+ t:"媽媽說：「我先幫你保管」",d:"最後一包，裝著 5 萬。",o:[
  {t:"乖乖交出去",h:"媽媽說會還我",tag:"聽話寶寶",sc:{family:1},chk:{k:"friend",p:10,step:3,ok:{a:50000,r:"奇蹟發生，媽媽真的還你了！"},ng:{a:0,r:"媽媽說：「這是幫你存起來的，以後要用。」"}}},
  {t:"包回去給爸媽",h:"換我孝順他們",tag:"孝親",sc:{family:3},chk:{k:"friend",p:25,ok:{a:10000,r:"爸媽很感動，又偷偷塞回 1 萬給你。"},ng:{a:0,r:"孝心滿分，爸媽笑了一整年。"}}},
  {t:"請朋友吃大餐",h:"人脈也是資產",tag:"社交",sc:{spend:1,growth:1},chk:{k:"mentor",p:40,ok:{a:15000,r:"朋友介紹你一份打工，一年賺回 1.5 萬。"},ng:{a:0,r:"吃了一頓難忘的燒肉，錢花光了。"}}},
- {t:"偷偷存進自己帳戶",h:"我的錢我自己管",tag:"自主理財",sc:{save:2},a:50000,r:"一年後媽媽發現了，但錢還在你手上。"}
+ {t:"偷偷存進自己帳戶",h:"我的錢我自己管",tag:"自主理財",sc:{save:2},a:50000,r:"一年後媽媽發現了，但錢還在你手上。"},
+ {t:"請阿嬤幫忙說情",h:"看人緣，可能各保管一半",tag:"祖孫情",sc:{family:2},requires:"helpedGrandma",chk:{k:"friend",p:75,ok:{a:50000,r:"阿嬤說：「這次讓孩子自己管吧。」媽媽點頭，整包留給你。"},ng:{a:25000,r:"阿嬤幫你談成一人保管一半。媽媽收走 2.5 萬，另外 2.5 萬留在你手上。"}}}
 ]}
 ];
 
@@ -337,8 +360,11 @@ function outcome(res,st){
 function resolve(o,st){
   let res=o,roll=null;
   if(o.chk){ const c=o.chk; roll=Math.random()<clamp((c.p+(st[c.k]-3)*(c.step??5))/100); res=roll?c.ok:c.ng; }
+  const bigWin=roll===true && o.bonus && Math.random()<o.bonus.p/100;
+  if(bigWin) res=o.bonus.result;
   const out=outcome(res,st);
-  out.m=(roll===null?"":roll?"🎲 判定成功！":"🎲 判定失敗…")+out.m;
+  const label=bigWin?"🎲 大成功！":roll===null?"":roll?"🎲 判定成功！":"🎲 判定失敗…";
+  out.m=label+out.m;
   return out;
 }
 
@@ -352,7 +378,7 @@ const TYPES={
 };
 
 let S;
-function reset(){S={z:null,stats:null,rerolls:1,i:0,res:[],picks:[]}}
+function reset(){S={z:null,stats:null,rerolls:1,i:0,res:[],picks:[],unlocked:new Set()}}
 reset();
 
 function show(id){document.querySelectorAll('.app>section').forEach(s=>s.hidden=s.id!==id);window.scrollTo({top:0})}
@@ -429,21 +455,26 @@ function renderWallet(){
 
 function renderQ(){
  const q=Q[S.i];
- $('qtag').textContent=q.k;$('qtitle').textContent=q.title;$('qscene').textContent=q.scene;
+ $('ntag').textContent=q.k;$('nev').textContent=q.ev;$('ntext').textContent=q.n;
+ $('qtag').textContent=q.k;$('qtitle').textContent=q.t;$('qscene').textContent=q.d;
+ $('narr').hidden=false;$('qcard').hidden=true;
+ const nc=$('narr');nc.classList.remove('fadein');void nc.offsetWidth;nc.classList.add('fadein');
  const o=$('opts');o.innerHTML='';o.classList.remove('locked');$('outcome').hidden=true;
- q.o.forEach((op,j)=>{
+ const available=q.o.filter(op=>!op.requires||S.unlocked.has(op.requires));
+ available.forEach((op,j)=>{
   const b=document.createElement('button');b.type='button';b.className='opt';b.id=`opt-${S.i}-${j}`;b.setAttribute('aria-pressed','false');
-  b.innerHTML=`<span class="k">${'ABCD'[j]}</span><span><strong>${op.t}</strong><small>${op.h}</small></span>`;
-  b.onclick=()=>pick(j,b);
+  b.innerHTML=`<span class="k">${String.fromCharCode(65+j)}</span><span><strong>${op.t}</strong><small>${op.h}</small></span>`;
+  b.onclick=()=>pick(op,b);
   o.appendChild(b);
  });
  renderWallet();
 }
 
-function pick(j,btn){
+function pick(op,btn){
  const o=$('opts');if(o.classList.contains('locked'))return;
  o.classList.add('locked');btn.setAttribute('aria-pressed','true');
- const q=Q[S.i],op=q.o[j],r=resolve(op,S.stats);
+ const q=Q[S.i],r=resolve(op,S.stats);
+ if(op.unlocks) S.unlocked.add(op.unlocks);
  S.res.push(r);S.picks.push({pack:q.k,option:op.t,tag:op.tag,sc:op.sc});
  const to=$('oto');to.textContent=fmt(r.a);to.className='to '+(r.a>50000?'up':r.a<50000?'down':'same');
  $('omsg').textContent=r.m;
@@ -453,6 +484,9 @@ function pick(j,btn){
  $('outcome').scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 
+$('b-narr').onclick=()=>{
+ $('narr').hidden=true;const qc=$('qcard');qc.hidden=false;qc.classList.remove('fadein');void qc.offsetWidth;qc.classList.add('fadein');window.scrollTo({top:0});
+};
 $('b-next').onclick=()=>{
  if(S.i<3){S.i++;renderQ();window.scrollTo({top:0})}
  else renderYear();
