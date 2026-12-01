@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>紅包大禮包</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+/* 一欄手機版面：紅包紅底、金箔點綴、紙白卡片。刻意只做一種配色（紅包的世界）。 */
+:root{
+  --red:#9B1B24; --red-deep:#6E1018; --gold:#E3B04B; --gold-soft:#F3D58E;
+  --paper:#FFF6EA; --ink:#2B1412; --muted:#7A5A52; --line:#EAD7C1;
+  --good:#1F7A4D; --bad:#B3261E;
+  --display:"LXGW WenKai TC","Noto Serif TC","PingFang TC",serif;
+  --body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{min-height:100%}
+body{
+  margin:0;font-family:var(--body);font-size:16px;line-height:1.6;color:var(--paper);
+  background:
+    radial-gradient(circle at 20% 10%, rgba(227,176,75,.10) 0 2px, transparent 3px) 0 0/28px 28px,
+    radial-gradient(circle at 70% 60%, rgba(227,176,75,.07) 0 1.5px, transparent 2.5px) 0 0/22px 22px,
+    linear-gradient(180deg,var(--red) 0%,var(--red-deep) 100%);
+  background-color:var(--red);
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:20px 40px;
+}
+.app{max-width:440px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.proto{font-size:12px;letter-spacing:.08em;color:var(--gold-soft);opacity:.8;text-align:center}
+h1,h2,h3{font-family:var(--display);font-weight:700;margin:0;text-wrap:balance;line-height:1.3}
+.card{background:var(--paper);color:var(--ink);border-radius:18px;padding:22px 20px;box-shadow:0 10px 30px rgba(40,0,0,.35)}
+.btn{
+  appearance:none;border:0;cursor:pointer;font:inherit;font-weight:700;font-size:17px;
+  background:var(--gold);color:var(--red-deep);border-radius:999px;padding:14px 22px;width:100%;
+  box-shadow:0 4px 0 #A9792A;transition:transform .08s, box-shadow .08s;
+}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #A9792A}
+.btn.ghost{background:transparent;color:var(--muted);box-shadow:none;border:1.5px solid var(--line);font-weight:500;font-size:15px}
+.btn:focus-visible,.opt:focus-visible,.z:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+
+/* 開場 */
+.hero{text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px;padding-block:8px}
+.hero .big{font-family:var(--display);font-size:56px;line-height:1;color:var(--gold);letter-spacing:.02em}
+.hero .big small{font-size:24px}
+.hero p{margin:0;color:var(--gold-soft)}
+.envelope{width:150px;aspect-ratio:3/4;max-width:100%;border-radius:12px;position:relative;
+  background:linear-gradient(160deg,#C4232F,#8E1520);box-shadow:inset 0 0 0 3px var(--gold),0 12px 24px rgba(0,0,0,.35)}
+.envelope::before{content:"";position:absolute;inset:0 0 auto 0;height:38%;border-radius:12px 12px 50% 50%/12px 12px 30% 30%;
+  background:linear-gradient(180deg,#D02D39,#A51C27);box-shadow:inset 0 0 0 3px var(--gold)}
+.envelope span{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);width:54px;height:54px;border-radius:50%;
+  background:var(--gold);color:var(--red-deep);font-family:var(--display);font-size:30px;font-weight:700;display:grid;place-items:center}
+@media (prefers-reduced-motion:no-preference){.envelope{animation:bob 2.6s ease-in-out infinite}}
+@keyframes bob{50%{transform:translateY(-6px) rotate(-1.5deg)}}
+
+/* 生肖 */
+.zgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+.z{appearance:none;border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:10px 0 8px;cursor:pointer;
+  font-family:var(--display);font-size:28px;color:var(--red);display:flex;flex-direction:column;align-items:center;gap:2px}
+.z small{font-family:var(--body);font-size:12px;color:var(--muted)}
+.z[aria-pressed="true"]{background:var(--red);color:var(--gold);border-color:var(--red)}
+.z[aria-pressed="true"] small{color:var(--gold-soft)}
+.sub{color:var(--muted);margin:6px 0 0;font-size:15px}
+
+/* 數值 */
+.cat{width:120px;max-width:100%;margin:0 auto;display:block}
+.stats{display:grid;gap:10px;margin:16px 0 6px}
+.stat{display:grid;grid-template-columns:4.5em 1fr 1.6em;align-items:center;gap:10px;font-size:15px}
+.bar{height:12px;border-radius:99px;background:#F1E2CF;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),#D18A2A);border-radius:99px;transition:width .15s}
+.stat b{font-variant-numeric:tabular-nums;text-align:right;color:var(--red)}
+.note{font-size:13px;color:var(--muted);margin:8px 0 0}
+
+/* 錢包列 */
+.wallet{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--gold-soft);font-size:14px}
+.packs{display:flex;gap:6px}
+.pk{width:34px;height:44px;border-radius:6px;background:#B8222D;box-shadow:inset 0 0 0 2px var(--gold);display:grid;place-items:center;
+  font-size:11px;font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums;line-height:1.1;text-align:center}
+.pk.now{background:var(--gold);color:var(--red-deep)}
+.pk.done{background:rgba(255,246,234,.15);box-shadow:inset 0 0 0 1.5px rgba(243,213,142,.5);color:var(--paper)}
+.total{text-align:right}
+.total b{display:block;font-size:20px;color:var(--paper);font-variant-numeric:tabular-nums}
+
+/* 題目 */
+.qhead{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.qtag{background:var(--red);color:var(--gold);font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px;white-space:nowrap}
+.scene{color:var(--muted);margin:8px 0 14px;font-size:15px}
+.opts{display:grid;gap:10px}
+.opt{appearance:none;text-align:left;font:inherit;cursor:pointer;background:#fff;border:1.5px solid var(--line);border-radius:14px;
+  padding:12px 14px;color:var(--ink);display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:center}
+.opt .k{width:28px;height:28px;border-radius:50%;background:var(--paper);border:1.5px solid var(--gold);display:grid;place-items:center;
+  font-weight:700;color:var(--red);font-size:14px}
+.opt strong{display:block;font-size:16px}
+.opt small{color:var(--muted);font-size:13px}
+.opt:hover{border-color:var(--gold)}
+.opt[aria-pressed="true"]{border-color:var(--red);background:#FFF0EE}
+.opts.locked .opt:not([aria-pressed="true"]){opacity:.4}
+.outcome{margin-top:16px;border-top:1.5px dashed var(--line);padding-top:14px;display:flex;flex-direction:column;gap:12px}
+.flow{display:flex;align-items:baseline;justify-content:center;gap:12px;font-variant-numeric:tabular-nums}
+.flow .from{color:var(--muted);font-size:18px}
+.flow .to{font-family:var(--display);font-size:36px;font-weight:700}
+.flow .to.up{color:var(--good)} .flow .to.down{color:var(--bad)} .flow .to.same{color:var(--ink)}
+.outcome p{margin:0;text-align:center}
+@media (prefers-reduced-motion:no-preference){.pop{animation:pop .35s ease-out}}
+@keyframes pop{0%{transform:scale(.85);opacity:.3}100%{transform:none;opacity:1}}
+
+/* 一年後 */
+.rows{display:grid;gap:8px;margin:14px 0}
+.row{display:flex;justify-content:space-between;gap:12px;font-size:15px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.row span:last-child{font-variant-numeric:tabular-nums;font-weight:700}
+.sum{text-align:center;margin:6px 0 4px}
+.sum .label{color:var(--muted);font-size:14px}
+.sum .num{font-family:var(--display);font-size:44px;font-weight:700;color:var(--red);font-variant-numeric:tabular-nums;line-height:1.2}
+.sum .delta{font-size:15px;font-weight:700}
+
+/* 表單 */
+form{display:grid;gap:14px;margin-top:14px}
+label.f{display:grid;gap:6px;font-size:14px;font-weight:500}
+input[type=text],input[type=email]{font:inherit;font-size:16px;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);background:#fff;color:var(--ink);width:100%}
+.check{display:grid;grid-template-columns:20px 1fr;gap:10px;font-size:13px;color:var(--muted);align-items:start}
+.check input{width:18px;height:18px;margin:2px 0 0;accent-color:var(--red)}
+.err{color:var(--bad);font-size:13px;margin:0}
+
+/* 結果卡 */
+.result{background:var(--paper);color:var(--ink);border-radius:20px;overflow:hidden;box-shadow:0 14px 34px rgba(40,0,0,.4)}
+.rtop{background:linear-gradient(160deg,#C4232F,#8E1520);color:var(--gold);padding:22px 20px 18px;text-align:center;position:relative;
+  box-shadow:inset 0 -3px 0 var(--gold)}
+.rtop .who{color:var(--gold-soft);font-size:15px}
+.rtop h2{font-size:38px;margin:4px 0 2px;color:var(--gold)}
+.rtop .line{color:var(--paper);font-size:15px;margin:0}
+.rbody{padding:18px 20px 20px;display:flex;flex-direction:column;gap:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:#FBE9D2;color:var(--red-deep);border-radius:99px;padding:3px 10px;font-size:13px;font-weight:500}
+.advice{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;font-size:15px}
+.advice b{color:var(--red)}
+.disc{font-size:12px;color:var(--muted);margin:0}
+.minis{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;font-size:12px;color:var(--muted)}
+.minis b{display:block;font-size:18px;color:var(--red);font-variant-numeric:tabular-nums}
+details.backend{background:rgba(0,0,0,.25);border-radius:14px;padding:12px 14px;color:var(--gold-soft);font-size:14px}
+details.backend summary{cursor:pointer;font-weight:700}
+details.backend pre{margin:10px 0 0;overflow-x:auto;font-size:12px;line-height:1.5;color:var(--paper);white-space:pre}
+.stack{display:flex;flex-direction:column;gap:10px}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="proto">遊戲原型 · 品牌名稱與美術待替換</div>
+
+  <!-- 1. 開場 -->
+  <section id="s-intro" class="stack">
+    <div class="hero">
+      <div class="envelope" aria-hidden="true"><span>福</span></div>
+      <p>新年快樂！你收到一份</p>
+      <div class="big">20<small> 萬</small></div>
+      <h1 style="font-size:28px;color:var(--paper)">紅包大禮包</h1>
+      <p>4 個選擇，看出你是哪一種理財貓</p>
+    </div>
+    <button class="btn" id="b-start">打開紅包</button>
+  </section>
+
+  <!-- 2. 生肖 -->
+  <section id="s-zodiac" class="card" hidden>
+    <h2 style="font-size:24px">你屬什麼？</h2>
+    <p class="sub">選好生肖，就會出現你的專屬招財貓。</p>
+    <div class="zgrid" id="zgrid"></div>
+    <div style="margin-top:18px"><button class="btn" id="b-zodiac" disabled>就是我</button></div>
+  </section>
+
+  <!-- 3. 天生數值 -->
+  <section id="s-stats" class="card" hidden>
+    <div id="catBox"></div>
+    <h2 style="font-size:24px;text-align:center;margin-top:8px" id="catName"></h2>
+    <p class="sub" style="text-align:center">抽出你的 2027 天生財運</p>
+    <div class="stats" id="stats"></div>
+    <p class="note">數值會影響每一包紅包的手氣。</p>
+    <div class="stack" style="margin-top:14px">
+      <button class="btn" id="b-split">出發</button>
+      <button class="btn ghost" id="b-reroll">不滿意？免費重抽 1 次</button>
+    </div>
+  </section>
+
+  <!-- 4. 分四包 -->
+  <section id="s-split" class="card" hidden>
+    <h2 style="font-size:24px">懂得理財的你，決定把 20 萬分成 4 包</h2>
+    <p class="scene">每包 5 萬。每一題決定一包怎麼用，一年後看看剩下多少。</p>
+    <div style="display:flex;justify-content:center;gap:10px;margin:8px 0 18px">
+      <div class="pk now" style="width:56px;height:72px;font-size:14px">5萬</div>
+      <div class="pk now" style="width:56px;height:72px;font-size:14px">5萬</div>
+      <div class="pk now" style="width:56px;height:72px;font-size:14px">5萬</div>
+      <div class="pk now" style="width:56px;height:72px;font-size:14px">5萬</div>
+    </div>
+    <button class="btn" id="b-go">拆第一包</button>
+  </section>
+
+  <!-- 5. 題目 -->
+  <section id="s-q" class="stack" hidden>
+    <div class="wallet">
+      <div class="packs" id="packs"></div>
+      <div class="total">目前總額<b id="total">$200,000</b></div>
+    </div>
+    <div class="card">
+      <div class="qhead"><span class="qtag" id="qtag"></span><h2 style="font-size:22px" id="qtitle"></h2></div>
+      <p class="scene" id="qscene"></p>
+      <div class="opts" id="opts"></div>
+      <div class="outcome" id="outcome" hidden>
+        <div class="flow pop"><span class="from">$50,000 →</span><span class="to" id="oto"></span></div>
+        <p id="omsg"></p>
+        <button class="btn" id="b-next">下一包</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. 一年後 + 表單 -->
+  <section id="s-year" class="card" hidden>
+    <h2 style="font-size:24px">一年後……</h2>
+    <div class="rows" id="rows"></div>
+    <div class="sum">
+      <div class="label">20 萬變成了</div>
+      <div class="num" id="final"></div>
+      <div class="delta" id="delta"></div>
+    </div>
+    <form id="form" novalidate>
+      <p style="margin:0;font-weight:700">輸入名字，生成你的專屬紅包卡</p>
+      <label class="f" for="f-name">姓名（會印在卡上）
+        <input type="text" id="f-name" autocomplete="name" placeholder="王小明">
+      </label>
+      <label class="f" for="f-email">Email（抽獎結果寄到這裡）
+        <input type="email" id="f-email" autocomplete="email" placeholder="name@example.com">
+      </label>
+      <label class="check" for="f-privacy"><input type="checkbox" id="f-privacy">
+        <span>我已閱讀並同意個人資料蒐集告知事項（蒐集姓名、Email、生肖與遊戲選項，用於活動抽獎與分析）。</span></label>
+      <label class="check" for="f-mkt"><input type="checkbox" id="f-mkt">
+        <span>我願意收到理財資訊與優惠通知（選填）。</span></label>
+      <p class="err" id="ferr" hidden></p>
+      <button class="btn" type="submit">看我的紅包卡</button>
+      <p class="note" style="margin:0">原型頁面不會送出任何資料。</p>
+    </form>
+  </section>
+
+  <!-- 7. 結果 -->
+  <section id="s-result" class="stack" hidden>
+    <div class="result">
+      <div class="rtop">
+        <div class="who" id="rwho"></div>
+        <h2 id="rtype"></h2>
+        <p class="line" id="rline"></p>
+      </div>
+      <div class="rbody">
+        <div class="sum" style="margin:0">
+          <div class="label">一年後，20 萬變成</div>
+          <div class="num" id="rfinal"></div>
+        </div>
+        <div class="minis" id="rstats"></div>
+        <div class="chips" id="rchips"></div>
+        <div class="advice"><b>給你的一句話：</b><span id="radvice"></span></div>
+        <p class="disc">※ 本遊戲的數值、機率與報酬皆為虛構，僅供娛樂，不代表任何金融商品的實際表現。</p>
+      </div>
+    </div>
+    <button class="btn" id="b-again">再玩一次</button>
+    <details class="backend">
+      <summary>後台會收到的資料（內部展示用）</summary>
+      <pre id="json"></pre>
+    </details>
+  </section>
+</div>
+
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const Z=[['鼠','老鼠'],['牛','牛'],['虎','老虎'],['兔','兔子'],['龍','龍'],['蛇','蛇'],['馬','馬'],['羊','羊'],['猴','猴子'],['雞','雞'],['狗','狗'],['豬','豬']];
+const STAT_LABELS={money:'正財',luck:'偏財',friend:'人緣',mentor:'貴人'};
+const fmt=n=>'$'+Math.round(n).toLocaleString('en-US');
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const r100=n=>Math.round(n/100)*100;
+const clamp=p=>Math.max(.02,Math.min(.95,p));
+const pct=r=>(r>=0?'+':'')+(r*100).toFixed(1)+'%';
+
+const BASE=50000;
+/* ===== 題目（寫法同喵島） =====
+   題目：{id, k:包別, t:題目, d:情境, o:[選項…]}
+   選項：{t:選項文字, h:小提示, tag:標籤, sc:{分數}, 再加上結果}
+   結果寫法：
+     a:50000              固定金額
+     a:[52000,58000]      隨機金額
+     pct:[3,8]            以 5 萬為本金的隨機報酬（%），可加 k:數值、ps:每顆星多幾個百分點
+     r:"結果文字"          可用 {d}＝和 5 萬的差額、{pct}＝報酬率
+   要擲骰時改用 chk：
+     chk:{k:數值, p:基本成功率(%), step:每顆星加減幾%(預設 5), ok:{成功結果}, ng:{失敗結果}}
+   數值：money 正財、luck 偏財、friend 人緣、mentor 貴人（1～5 顆星，3 顆星為基準）
+   分數 sc：risk 冒險、spend 花錢、save 存錢、family 家庭、growth 成長 */
+const Q=[
+{id:"P1-TABLE",k:"第一包",t:"親戚喊你上牌桌",d:"除夕夜，三叔公把麻將桌擺好，對你招手：「來啦，過年手氣最旺！」",o:[
+ {t:"梭哈 5 萬",h:"過年就是要拚",tag:"投機",sc:{risk:3},chk:{k:"luck",p:40,ok:{a:100000,r:"自摸槓上開花！整包翻倍。"},ng:{a:0,r:"連放三槍，5 萬全留在牌桌上。"}}},
+ {t:"只拿 5,000 小玩",h:"輸了也不心痛",tag:"積極",sc:{risk:1},chk:{k:"luck",p:45,ok:{a:[52000,58000],r:"小贏 {d}，見好就收。"},ng:{a:45000,r:"5,000 輸光，剩下的 4.5 萬保住了。"}}},
+ {t:"婉拒，去吃年菜",h:"佛跳牆比較實在",tag:"保守",sc:{risk:-1,save:1},a:50000,r:"吃了三碗佛跳牆，5 萬一塊不少。"},
+ {t:"坐阿嬤旁邊幫看牌",h:"贏了有分紅",tag:"人緣",sc:{family:1},chk:{k:"friend",p:60,ok:{a:52000,r:"阿嬤胡了大牌，塞給你 2,000 元紅包。"},ng:{a:50000,r:"阿嬤今晚手氣差，沒分到，但本金還在。"}}}
+]},
+{id:"P2-WANT",k:"第二包",t:"新手機、演唱會、出國，全都想要",d:"開工前，你看上一支新手機，價錢剛好 5 萬。",o:[
+ {t:"馬上全買",h:"喜歡就要立刻擁有",tag:"享樂",sc:{spend:3},a:0,r:"新手機到手，快樂值滿格，錢包歸零。"},
+ {t:"分期 24 期",h:"先享受，慢慢繳",tag:"信用消費",sc:{spend:2},chk:{k:"money",p:65,ok:{a:23500,r:"一年繳了 12 期，扣掉手續費，還剩 23,500。"},ng:{a:5000,r:"分期繳到一半，又刷了一筆耳機分期，只剩 5,000。"}}},
+ {t:"等打折再買",h:"不急，等好價",tag:"精打細算",sc:{save:1,spend:-1},chk:{k:"money",p:65,ok:{a:7500,r:"等到雙 11 打 85 折，手機到手還省下 7,500。"},ng:{a:0,r:"等太久遇到漲價，最後還是原價買了。"}}},
+ {t:"花一半，存一半",h:"買平價款就好",tag:"平衡",sc:{save:1},a:25000,r:"買了平價款，剩下 2.5 萬存起來。"}
+]},
+{id:"P3-GROW",k:"第三包",t:"讓錢變大",d:"大家都說錢放著不會長大。一年後，這 5 萬會變成多少？",o:[
+ {t:"定期定額",h:"每月固定扣款",tag:"穩健投資",sc:{save:2,risk:1},pct:[3,8],k:"money",ps:1,r:"每月固定扣款，一年報酬 {pct}。"},
+ {t:"定存",h:"利息少但穩",tag:"保守儲蓄",sc:{save:2,risk:-1},a:50850,r:"一年期定存，利率 1.7%，穩穩多了 850 元。"},
+ {t:"全押一檔熱門股",h:"大家都在討論",tag:"積極投資",sc:{risk:3},chk:{k:"luck",p:55,ok:{pct:[0,60],r:"飆股真的飆了，報酬 {pct}。"},ng:{pct:[-40,0],r:"追高被套，報酬 {pct}。"}}},
+ {t:"報課考證照",h:"投資自己",tag:"自我投資",sc:{growth:3},chk:{k:"mentor",p:60,ok:{a:80000,r:"學費花了 3 萬，證照幫你接到案子，賺回 6 萬。"},ng:{a:20000,r:"學費花了 3 萬，證照拿到了，還沒派上用場。"}}}
+]},
+{id:"P4-MOM",k:"第四包",t:"媽媽說：「我先幫你保管」",d:"最後一包剛拿出來，媽媽就伸出手了。",o:[
+ {t:"乖乖交出去",h:"媽媽說會還我",tag:"聽話寶寶",sc:{family:1},chk:{k:"friend",p:10,step:3,ok:{a:50000,r:"奇蹟發生，媽媽真的還你了！"},ng:{a:0,r:"媽媽說：「這是幫你存起來的，以後要用。」"}}},
+ {t:"包回去給爸媽",h:"換我孝順他們",tag:"孝親",sc:{family:3},chk:{k:"friend",p:25,ok:{a:10000,r:"爸媽很感動，又偷偷塞回 1 萬給你。"},ng:{a:0,r:"孝心滿分，爸媽笑了一整年。"}}},
+ {t:"請朋友吃大餐",h:"人脈也是資產",tag:"社交",sc:{spend:1,growth:1},chk:{k:"mentor",p:40,ok:{a:15000,r:"朋友介紹你一份打工，一年賺回 1.5 萬。"},ng:{a:0,r:"吃了一頓難忘的燒肉，錢花光了。"}}},
+ {t:"偷偷存進自己帳戶",h:"我的錢我自己管",tag:"自主理財",sc:{save:2},a:50000,r:"一年後媽媽發現了，但錢還在你手上。"}
+]}
+];
+
+/* 算出一個結果的金額與文字 */
+function outcome(res,st){
+  let a,p=null;
+  if(res.pct){ p=rnd(res.pct[0],res.pct[1])+(res.k?(st[res.k]-3)*(res.ps||1):0); a=r100(BASE*(1+p/100)); }
+  else if(Array.isArray(res.a)) a=r100(rnd(res.a[0],res.a[1]));
+  else a=res.a;
+  a=Math.max(0,a);
+  const m=(res.r||"").replace("{d}",fmt(Math.abs(a-BASE))).replace("{pct}",p===null?"":pct(p/100));
+  return {a,m};
+}
+/* 套用一個選項：有 chk 就依數值擲骰，再算結果（同喵島的 resolve） */
+function resolve(o,st){
+  let res=o,roll=null;
+  if(o.chk){ const c=o.chk; roll=Math.random()<clamp((c.p+(st[c.k]-3)*(c.step??5))/100); res=roll?c.ok:c.ng; }
+  const out=outcome(res,st);
+  out.m=(roll===null?"":roll?"🎲 判定成功！":"🎲 判定失敗…")+out.m;
+  return out;
+}
+
+const TYPES={
+ gambler:{n:'梭哈戰神',line:'人生就是一場豪賭，你永遠押最大那一格。',adv:'給自己設一條停損線，把一部分錢放進穩定的地方，輸了也不傷本。'},
+ grower:{n:'投資自己派',line:'你相信最好的投資標的就是自己。',adv:'學習之外，也讓一部分錢自動存起來，給未來多一層保障。'},
+ filial:{n:'孝親天使',line:'紅包到你手上，最後都回到家人身上。',adv:'照顧家人之前，也先照顧好自己的存款。'},
+ spender:{n:'月光仙子',line:'快樂要當下享受，存款是明天的事。',adv:'試試「先存再花」：拿到錢先存一成，剩下的再盡情花。'},
+ saver:{n:'存錢老靈魂',line:'年紀輕輕，已經有長輩級的存錢功力。',adv:'存得穩是優點，可以小額試試定期定額，讓錢慢慢長大。'},
+ steady:{n:'穩健理財家',line:'花得開心、存得安心，你很會拿捏分寸。',adv:'維持這個節奏，再替自己訂一個具體的存錢目標。'}
+};
+
+let S;
+function reset(){S={z:null,stats:null,rerolls:1,i:0,res:[],picks:[]}}
+reset();
+
+function show(id){document.querySelectorAll('.app>section').forEach(s=>s.hidden=s.id!==id);window.scrollTo({top:0})}
+
+function catSVG(ch){
+ return `<svg class="cat" viewBox="0 0 120 120" aria-hidden="true">
+  <polygon points="20,46 28,8 54,32" fill="#FFF" stroke="#2B1412" stroke-width="3" stroke-linejoin="round"/>
+  <polygon points="100,46 92,8 66,32" fill="#FFF" stroke="#2B1412" stroke-width="3" stroke-linejoin="round"/>
+  <polygon points="28,38 31,18 45,32" fill="#F4B6B0"/><polygon points="92,38 89,18 75,32" fill="#F4B6B0"/>
+  <ellipse cx="60" cy="62" rx="44" ry="37" fill="#FFF" stroke="#2B1412" stroke-width="3"/>
+  <ellipse cx="44" cy="60" rx="4.5" ry="6.5" fill="#2B1412"/><ellipse cx="76" cy="60" rx="4.5" ry="6.5" fill="#2B1412"/>
+  <ellipse cx="34" cy="73" rx="6" ry="3.5" fill="#F4B6B0"/><ellipse cx="86" cy="73" rx="6" ry="3.5" fill="#F4B6B0"/>
+  <polygon points="56,70 64,70 60,75" fill="#C4232F"/>
+  <path d="M52 78 Q56 83 60 78 Q64 83 68 78" fill="none" stroke="#2B1412" stroke-width="2.5" stroke-linecap="round"/>
+  <g stroke="#2B1412" stroke-width="2" stroke-linecap="round"><line x1="10" y1="64" x2="28" y2="67"/><line x1="10" y1="74" x2="28" y2="72"/><line x1="110" y1="64" x2="92" y2="67"/><line x1="110" y1="74" x2="92" y2="72"/></g>
+  <path d="M30 94 Q60 106 90 94" fill="none" stroke="#C4232F" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="60" cy="104" r="13" fill="#E3B04B" stroke="#A9792A" stroke-width="2"/>
+  <text x="60" y="109" text-anchor="middle" font-size="15" font-weight="700" fill="#6E1018" font-family="LXGW WenKai TC, serif">${ch}</text>
+ </svg>`;
+}
+
+// 生肖格
+const zg=$('zgrid');
+Z.forEach(([ch,name],idx)=>{
+ const b=document.createElement('button');b.className='z';b.id='z-'+idx;b.type='button';b.setAttribute('aria-pressed','false');
+ b.innerHTML=`${ch}<small>${name}</small>`;
+ b.onclick=()=>{S.z=idx;zg.querySelectorAll('.z').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('b-zodiac').disabled=false};
+ zg.appendChild(b);
+});
+
+function rollStats(){
+ const final={};Object.keys(STAT_LABELS).forEach(k=>final[k]=1+Math.floor(Math.random()*5));
+ S.stats=final;
+ const box=$('stats');box.innerHTML='';
+ Object.keys(STAT_LABELS).forEach(k=>{
+  box.insertAdjacentHTML('beforeend',`<div class="stat"><span>${STAT_LABELS[k]}</span><div class="bar"><i id="bar-${k}" style="width:0%"></i></div><b id="val-${k}">-</b></div>`);
+ });
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const btns=[$('b-split'),$('b-reroll')];btns.forEach(b=>b.disabled=true);
+ let t=0;const ticks=reduce?1:12;
+ const iv=setInterval(()=>{
+  t++;
+  Object.keys(STAT_LABELS).forEach(k=>{
+   const v=t>=ticks?final[k]:1+Math.floor(Math.random()*5);
+   $('bar-'+k).style.width=(v*20)+'%';$('val-'+k).textContent=v;
+  });
+  if(t>=ticks){clearInterval(iv);$('b-split').disabled=false;$('b-reroll').disabled=S.rerolls<=0;
+   $('b-reroll').textContent=S.rerolls>0?'不滿意？免費重抽 1 次':'重抽機會用完了';}
+ },70);
+}
+
+$('b-start').onclick=()=>show('s-zodiac');
+$('b-zodiac').onclick=()=>{
+ const [ch]=Z[S.z];
+ $('catBox').innerHTML=catSVG(ch);$('catName').textContent=`屬${ch}的招財貓`;
+ show('s-stats');rollStats();
+};
+$('b-reroll').onclick=()=>{if(S.rerolls>0){S.rerolls--;rollStats()}};
+$('b-split').onclick=()=>show('s-split');
+$('b-go').onclick=()=>{S.i=0;renderQ();show('s-q')};
+
+function renderWallet(){
+ const p=$('packs');p.innerHTML='';
+ for(let k=0;k<4;k++){
+  const d=document.createElement('div');
+  if(k<S.res.length){d.className='pk done';d.textContent=(S.res[k].a/10000).toFixed(S.res[k].a%10000?1:0)+'萬'}
+  else if(k===S.i){d.className='pk now';d.textContent='5萬'}
+  else{d.className='pk';d.textContent='5萬'}
+  p.appendChild(d);
+ }
+ const total=S.res.reduce((s,r)=>s+r.a,0)+(4-S.res.length)*50000;
+ $('total').textContent=fmt(total);
+}
+
+function renderQ(){
+ const q=Q[S.i];
+ $('qtag').textContent=q.k;$('qtitle').textContent=q.title;$('qscene').textContent=q.scene;
+ const o=$('opts');o.innerHTML='';o.classList.remove('locked');$('outcome').hidden=true;
+ q.o.forEach((op,j)=>{
+  const b=document.createElement('button');b.type='button';b.className='opt';b.id=`opt-${S.i}-${j}`;b.setAttribute('aria-pressed','false');
+  b.innerHTML=`<span class="k">${'ABCD'[j]}</span><span><strong>${op.t}</strong><small>${op.h}</small></span>`;
+  b.onclick=()=>pick(j,b);
+  o.appendChild(b);
+ });
+ renderWallet();
+}
+
+function pick(j,btn){
+ const o=$('opts');if(o.classList.contains('locked'))return;
+ o.classList.add('locked');btn.setAttribute('aria-pressed','true');
+ const q=Q[S.i],op=q.o[j],r=resolve(op,S.stats);
+ S.res.push(r);S.picks.push({pack:q.k,option:op.t,tag:op.tag,sc:op.sc});
+ const to=$('oto');to.textContent=fmt(r.a);to.className='to '+(r.a>50000?'up':r.a<50000?'down':'same');
+ $('omsg').textContent=r.m;
+ const flow=document.querySelector('.flow');flow.classList.remove('pop');void flow.offsetWidth;flow.classList.add('pop');
+ $('b-next').textContent=S.i<3?'拆下一包':'看一年後的結果';
+ $('outcome').hidden=false;renderWallet();
+ $('outcome').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+$('b-next').onclick=()=>{
+ if(S.i<3){S.i++;renderQ();window.scrollTo({top:0})}
+ else renderYear();
+};
+
+function finalAmt(){return S.res.reduce((s,r)=>s+r.a,0)}
+
+function renderYear(){
+ const rows=$('rows');rows.innerHTML='';
+ S.picks.forEach((p,k)=>rows.insertAdjacentHTML('beforeend',`<div class="row"><span>${p.pack}・${p.option}</span><span>${fmt(S.res[k].a)}</span></div>`));
+ const f=finalAmt(),d=f-200000;
+ $('final').textContent=fmt(f);
+ $('delta').textContent=(d>=0?'比一開始多了 ':'比一開始少了 ')+fmt(Math.abs(d));
+ $('delta').style.color=d>=0?'var(--good)':'var(--bad)';
+ $('ferr').hidden=true;
+ show('s-year');
+}
+
+function scores(){
+ const s={risk:0,spend:0,save:0,family:0,growth:0};
+ S.picks.forEach(p=>Object.entries(p.sc).forEach(([k,v])=>s[k]+=v));
+ return s;
+}
+function typeOf(s){
+ if(s.risk>=5)return'gambler';
+ if(s.growth>=3)return'grower';
+ if(s.family>=3)return'filial';
+ if(s.spend>=3)return'spender';
+ if(s.save>=4&&s.risk<=0)return'saver';
+ return'steady';
+}
+function birthYear(idx){ // 假設玩家 18–29 歲（2027 年）
+ for(let y=1998;y<=2009;y++){if((((y-2008)%12)+12)%12===idx)return y}
+}
+
+$('form').addEventListener('submit',e=>{
+ e.preventDefault();
+ const name=$('f-name').value.trim(),email=$('f-email').value.trim(),err=$('ferr');
+ let msg='';
+ if(!name)msg='請輸入姓名，卡片上會印出來。';
+ else if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))msg='Email 格式不對，請再檢查一次。';
+ else if(!$('f-privacy').checked)msg='請先勾選同意個人資料蒐集告知事項。';
+ if(msg){err.textContent=msg;err.hidden=false;return}
+ renderResult(name,email);
+});
+
+function renderResult(name,email){
+ const sc=scores(),tk=typeOf(sc),T=TYPES[tk],f=finalAmt(),[ch]=Z[S.z],by=birthYear(S.z);
+ $('rwho').textContent=`${name}・屬${ch}的招財貓`;
+ $('rtype').textContent=T.n;$('rline').textContent=T.line;
+ $('rfinal').textContent=fmt(f);
+ $('rstats').innerHTML=Object.keys(STAT_LABELS).map(k=>`<div>${STAT_LABELS[k]}<b>${S.stats[k]}</b></div>`).join('');
+ $('rchips').innerHTML=S.picks.map(p=>`<span class="chip">#${p.tag}</span>`).join('');
+ $('radvice').textContent=T.adv;
+ const data={
+  name,email,
+  marketingConsent:$('f-mkt').checked,
+  zodiac:ch,
+  estimatedBirthYear:by,
+  estimatedAgeIn2027:2027-by,
+  ageAssumption:'以 18–29 歲推估；可再用身分或生日校正',
+  randomStats:Object.fromEntries(Object.keys(STAT_LABELS).map(k=>[STAT_LABELS[k],S.stats[k]])),
+  choices:S.picks.map((p,k)=>({pack:p.pack,option:p.option,tag:p.tag,result:S.res[k].a})),
+  scores:sc,
+  personaType:T.n,
+  finalAmount:f
+ };
+ $('json').textContent=JSON.stringify(data,null,2);
+ show('s-result');
+}
+
+$('b-again').onclick=()=>{
+ reset();
+ zg.querySelectorAll('.z').forEach(x=>x.setAttribute('aria-pressed','false'));$('b-zodiac').disabled=true;
+ ['f-name','f-email'].forEach(id=>$(id).value='');$('f-privacy').checked=false;$('f-mkt').checked=false;
+ show('s-intro');
+};
+})();
+</script>
+</body>
+</html>
