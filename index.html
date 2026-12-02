@@ -101,6 +101,10 @@ h1,h2,h3{font-family:var(--display);font-weight:700;margin:0;text-wrap:balance;l
 .opt small{color:var(--muted);font-size:13px}
 .opt:hover{border-color:var(--gold)}
 .opt[aria-pressed="true"]{border-color:var(--red);background:#FFF0EE}
+.opt[aria-pressed="true"] .k{background:var(--red);border-color:var(--red);color:var(--gold)}
+.opts.locked .opt{cursor:default}
+.opts.locked .opt:hover{border-color:var(--line)}
+.opts.locked .opt[aria-pressed="true"]{border-color:var(--red)}
 .opts.locked .opt:not([aria-pressed="true"]){opacity:.4}
 .outcome{margin-top:16px;border-top:1.5px dashed var(--line);padding-top:14px;display:flex;flex-direction:column;gap:12px}
 .flow{display:flex;align-items:baseline;justify-content:center;gap:12px;font-variant-numeric:tabular-nums}
@@ -221,6 +225,7 @@ details.backend pre{margin:10px 0 0;overflow-x:auto;font-size:12px;line-height:1
       <div class="qhead"><span class="qtag" id="qtag"></span><h2 style="font-size:22px" id="qtitle"></h2></div>
       <p class="scene" id="qscene"></p>
       <div class="opts" id="opts"></div>
+      <div id="confirmBox" style="margin-top:16px"><button class="btn" id="b-confirm" type="button" disabled>先選一個選項</button></div>
       <div class="outcome" id="outcome" hidden>
         <div class="flow pop"><span class="from">$50,000 →</span><span class="to" id="oto"></span></div>
         <p id="omsg"></p>
@@ -380,7 +385,7 @@ const TYPES={
  steady:{n:'穩健理財家',line:'花得開心、存得安心，你很會拿捏分寸。',adv:'維持這個節奏，再替自己訂一個具體的存錢目標。'}
 };
 
-let S;
+let S,chosen=null; // chosen＝目前選中但還沒確定的選項
 function reset(){S={z:null,stats:null,rerolls:1,i:0,res:[],picks:[],unlocked:new Set()}}
 reset();
 
@@ -463,19 +468,30 @@ function renderQ(){
  $('narr').hidden=false;$('qcard').hidden=true;
  const nc=$('narr');nc.classList.remove('fadein');void nc.offsetWidth;nc.classList.add('fadein');
  const o=$('opts');o.innerHTML='';o.classList.remove('locked');$('outcome').hidden=true;
+ chosen=null;$('confirmBox').hidden=false;$('b-confirm').disabled=true;$('b-confirm').textContent='先選一個選項';
  const available=q.o.filter(op=>!op.requires||S.unlocked.has(op.requires));
  available.forEach((op,j)=>{
   const b=document.createElement('button');b.type='button';b.className='opt';b.id=`opt-${S.i}-${j}`;b.setAttribute('aria-pressed','false');
   b.innerHTML=`<span class="k">${String.fromCharCode(65+j)}</span><span><strong>${op.t}</strong><small>${op.h}</small></span>`;
-  b.onclick=()=>pick(op,b);
+  b.onclick=()=>select(op,b);
   o.appendChild(b);
  });
  renderWallet();
 }
 
+/* 點選項只是「選中」，還可以換；按下確定才鎖定並揭曉結果 */
+function select(op,btn){
+ const o=$('opts');if(o.classList.contains('locked'))return;
+ chosen={op,btn};
+ o.querySelectorAll('.opt').forEach(x=>x.setAttribute('aria-pressed',String(x===btn)));
+ const c=$('b-confirm');c.disabled=false;c.textContent='確定選 '+btn.querySelector('.k').textContent;
+}
+$('b-confirm').onclick=()=>{if(chosen)pick(chosen.op,chosen.btn)};
+
 function pick(op,btn){
  const o=$('opts');if(o.classList.contains('locked'))return;
  o.classList.add('locked');btn.setAttribute('aria-pressed','true');
+ chosen=null;$('confirmBox').hidden=true;
  const q=Q[S.i],r=resolve(op,S.stats);
  if(op.unlocks) S.unlocked.add(op.unlocks);
  S.res.push(r);S.picks.push({pack:q.k,option:op.t,tag:op.tag,sc:op.sc});
