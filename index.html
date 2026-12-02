@@ -229,7 +229,7 @@ details.backend pre{margin:10px 0 0;overflow-x:auto;font-size:12px;line-height:1
     </div>
   </section>
 
-  <!-- 6. 一年後 + 表單 -->
+  <!-- 6. 一年後 -->
   <section id="s-year" class="card" hidden>
     <h2 style="font-size:24px">一年後……</h2>
     <div class="rows" id="rows"></div>
@@ -238,22 +238,7 @@ details.backend pre{margin:10px 0 0;overflow-x:auto;font-size:12px;line-height:1
       <div class="num" id="final"></div>
       <div class="delta" id="delta"></div>
     </div>
-    <form id="form" novalidate>
-      <p style="margin:0;font-weight:700">輸入名字，生成你的專屬紅包卡</p>
-      <label class="f" for="f-name">姓名（會印在卡上）
-        <input type="text" id="f-name" autocomplete="name" placeholder="王小明">
-      </label>
-      <label class="f" for="f-email">Email（抽獎結果寄到這裡）
-        <input type="email" id="f-email" autocomplete="email" placeholder="name@example.com">
-      </label>
-      <label class="check" for="f-privacy"><input type="checkbox" id="f-privacy">
-        <span>我已閱讀並同意個人資料蒐集告知事項（蒐集姓名、Email、生肖與遊戲選項，用於活動抽獎與分析）。</span></label>
-      <label class="check" for="f-mkt"><input type="checkbox" id="f-mkt">
-        <span>我願意收到理財資訊與優惠通知（選填）。</span></label>
-      <p class="err" id="ferr" hidden></p>
-      <button class="btn" type="submit">看我的紅包卡</button>
-      <p class="note" style="margin:0">原型頁面不會送出任何資料。</p>
-    </form>
+    <button class="btn" id="b-card" type="button" style="margin-top:14px">看我的紅包卡</button>
   </section>
 
   <!-- 7. 結果 -->
@@ -276,8 +261,26 @@ details.backend pre{margin:10px 0 0;overflow-x:auto;font-size:12px;line-height:1
       </div>
     </div>
     <button class="btn" id="b-again">再玩一次</button>
-    <details class="backend">
-      <summary>後台會收到的資料（內部展示用）</summary>
+    <details class="card" id="raffle">
+      <summary>抽獎資料（選填）</summary>
+      <form id="form" novalidate>
+        <p class="note" style="margin:0">原型頁面不會送出任何資料。</p>
+        <label class="f" for="f-name">姓名（會印在卡上）
+          <input type="text" id="f-name" autocomplete="name" placeholder="王小明">
+        </label>
+        <label class="f" for="f-email">Email
+          <input type="email" id="f-email" autocomplete="email" placeholder="name@example.com">
+        </label>
+        <label class="check" for="f-privacy"><input type="checkbox" id="f-privacy">
+          <span>我已閱讀並同意個人資料蒐集告知事項（蒐集姓名、Email、生肖與遊戲選項，用於活動抽獎與分析）。</span></label>
+        <label class="check" for="f-mkt"><input type="checkbox" id="f-mkt">
+          <span>我願意收到理財資訊與優惠通知（選填）。</span></label>
+        <p class="err" id="ferr" hidden></p>
+        <button class="btn" type="submit">預覽抽獎資料</button>
+      </form>
+    </details>
+    <details class="backend" id="raffle-preview" hidden>
+      <summary>抽獎資料預覽（內部展示用）</summary>
       <pre id="json"></pre>
     </details>
   </section>
@@ -501,7 +504,6 @@ function renderYear(){
  $('final').textContent=fmt(f);
  $('delta').textContent=(d>=0?'比一開始多了 ':'比一開始少了 ')+fmt(Math.abs(d));
  $('delta').style.color=d>=0?'var(--good)':'var(--bad)';
- $('ferr').hidden=true;
  show('s-year');
 }
 
@@ -522,6 +524,8 @@ function birthYear(idx){ // 假設玩家 18–29 歲（2027 年）
  for(let y=1998;y<=2009;y++){if((((y-2008)%12)+12)%12===idx)return y}
 }
 
+$('b-card').onclick=renderResult;
+
 $('form').addEventListener('submit',e=>{
  e.preventDefault();
  const name=$('f-name').value.trim(),email=$('f-email').value.trim(),err=$('ferr');
@@ -530,17 +534,25 @@ $('form').addEventListener('submit',e=>{
  else if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))msg='Email 格式不對，請再檢查一次。';
  else if(!$('f-privacy').checked)msg='請先勾選同意個人資料蒐集告知事項。';
  if(msg){err.textContent=msg;err.hidden=false;return}
- renderResult(name,email);
+ err.hidden=true;
+ const [ch]=Z[S.z];
+ $('rwho').textContent=`${name}・屬${ch}的招財貓`;
+ renderRafflePreview(name,email);
 });
 
-function renderResult(name,email){
- const sc=scores(),tk=typeOf(sc),T=TYPES[tk],f=finalAmt(),[ch]=Z[S.z],by=birthYear(S.z);
- $('rwho').textContent=`${name}・屬${ch}的招財貓`;
+function renderResult(){
+ const T=TYPES[typeOf(scores())],f=finalAmt(),[ch]=Z[S.z];
+ $('rwho').textContent=`屬${ch}的招財貓`;
  $('rtype').textContent=T.n;$('rline').textContent=T.line;
  $('rfinal').textContent=fmt(f);
  $('rstats').innerHTML=Object.keys(STAT_LABELS).map(k=>`<div>${STAT_LABELS[k]}<b>${S.stats[k]}</b></div>`).join('');
  $('rchips').innerHTML=S.picks.map(p=>`<span class="chip">#${p.tag}</span>`).join('');
  $('radvice').textContent=T.adv;
+ show('s-result');
+}
+
+function renderRafflePreview(name,email){
+ const sc=scores(),[ch]=Z[S.z],by=birthYear(S.z);
  const data={
   name,email,
   marketingConsent:$('f-mkt').checked,
@@ -551,17 +563,24 @@ function renderResult(name,email){
   randomStats:Object.fromEntries(Object.keys(STAT_LABELS).map(k=>[STAT_LABELS[k],S.stats[k]])),
   choices:S.picks.map((p,k)=>({pack:p.pack,option:p.option,tag:p.tag,result:S.res[k].a})),
   scores:sc,
-  personaType:T.n,
-  finalAmount:f
+  personaType:TYPES[typeOf(sc)].n,
+  finalAmount:finalAmt()
  };
  $('json').textContent=JSON.stringify(data,null,2);
- show('s-result');
+ const preview=$('raffle-preview');
+ preview.hidden=false;
+ preview.open=true;
 }
 
 $('b-again').onclick=()=>{
  reset();
  zg.querySelectorAll('.z').forEach(x=>x.setAttribute('aria-pressed','false'));$('b-zodiac').disabled=true;
- ['f-name','f-email'].forEach(id=>$(id).value='');$('f-privacy').checked=false;$('f-mkt').checked=false;
+ $('form').reset();
+ $('ferr').hidden=true;
+ $('raffle').open=false;
+ $('raffle-preview').hidden=true;
+ $('raffle-preview').open=false;
+ $('json').textContent='';
  show('s-intro');
 };
 })();
