@@ -322,7 +322,7 @@ const Q=[
 {id:"P1-TABLE",k:"第一包",ev:"除夕・年夜飯",
  n:"圍爐的桌上擺滿佛跳牆、烏魚子和長年菜，電視正播著過年特別節目。吃到一半，三叔公已經把麻將桌擺好，大家起鬨：「來啦，過年手氣最旺！」",
  t:"要不要上牌桌？",d:"口袋裡的第一包紅包，裝著 5 萬。",o:[
- {t:"梭哈 5 萬",h:"過年就是要拚，我玩的就是真實",tag:"投機",sc:{risk:3},chk:{k:"luck",p:40,ok:{a:100000,r:"自摸槓上開花！整包翻倍。"},ng:{a:0,r:"連放三槍，5 萬全留在牌桌上。"}}},
+ {t:"梭哈 5 萬",h:"過年就是要拚，我玩的就是真實",tag:"投機",sc:{risk:3},allIn:true,chk:{k:"luck",p:40,ok:{a:100000,r:"自摸槓上開花！整包翻倍。"},ng:{a:0,r:"連放三槍，5 萬全留在牌桌上。"}}},
  {t:"只拿 5,000 小玩",h:"留得青山在，不怕沒柴燒",tag:"積極",sc:{risk:1},chk:{k:"luck",p:45,ok:{a:[52000,55000],r:"小贏 {d}，見好就收。"},ng:{a:45000,r:"5,000 輸光，剩下的 4.5 萬保住了。"}},bonus:{p:20,result:{a:58000,r:"最後一把翻盤！起身一算，竟然多贏了 {d}。"}}},
  {t:"婉拒，繼續吃年菜",h:"佛跳牆比較實在",tag:"保守",sc:{risk:-1,save:1},a:50000,r:"吃了三碗佛跳牆，5 萬一塊不少，這波薛爛"},
  {t:"穿紅內褲坐阿嬤旁邊幫看牌",h:"贏了有分紅",tag:"人緣",sc:{family:1},unlocks:"helpedGrandma",chk:{k:"friend",p:60,ok:{a:52000,r:"阿嬤胡了大牌，塞給你 2,000 元紅包。她笑著說，下次換她幫你。"},ng:{a:50000,r:"阿嬤今晚手氣差，沒分到，但本金還在。她拍了拍你的手，說下次換她幫你。"}}}
@@ -340,7 +340,7 @@ const Q=[
  t:"這包紅包，要怎麼讓它長大？",d:"一年後，這 5 萬會變成多少？",o:[
  {t:"定期定額",h:"每月固定扣款",tag:"穩健投資",sc:{save:2,risk:1},pct:[3,8],k:"money",ps:1,r:"每月固定扣款，一年報酬 {pct}。"},
  {t:"定存",h:"利息少但穩",tag:"保守儲蓄",sc:{save:2,risk:-1},a:50850,r:"一年期定存，利率 1.7%，穩穩多了 850 元。"},
- {t:"跟表哥全押熱門股",h:"大家都在討論",tag:"積極投資",sc:{risk:3},chk:{k:"luck",p:55,ok:{pct:[0,60],r:"飆股真的飆了，報酬 {pct}。"},ng:{pct:[-40,0],r:"追高被套，報酬 {pct}。"}}},
+ {t:"跟表哥全押熱門股",h:"大家都在討論",tag:"積極投資",sc:{risk:3},allIn:true,chk:{k:"luck",p:55,ok:{pct:[0,60],r:"飆股真的飆了，報酬 {pct}。"},ng:{pct:[-40,0],r:"追高被套，報酬 {pct}。"}}},
  {t:"報課考證照",h:"我只信養兵千日終會有用",tag:"自我投資",sc:{growth:3},chk:{k:"mentor",p:60,ok:{a:80000,r:"學費花了 3 萬，證照幫你接到案子，賺回 6 萬。"},ng:{a:20000,r:"學費花了 3 萬，證照拿到了，始終沒派上用場只能安慰自己“一切都是自我成長”。"}}}
 ]},
 {id:"P4-MOM",k:"第四包",ev:"初五・收假前夕",
@@ -371,12 +371,16 @@ function resolve(o,st){
   const bigWin=roll===true && o.bonus && Math.random()<o.bonus.p/100;
   if(bigWin) res=o.bonus.result;
   const out=outcome(res,st);
+  // 熱門股的成功、失敗金額都可能四捨五入成 5 萬，直接記錄當次判定。
+  out.allInRoll=o.allIn ? roll : null;
   const label=bigWin?"🎲 大成功！":roll===null?"":roll?"🎲 判定成功！":"🎲 判定失敗…";
   out.m=label+out.m;
   return out;
 }
 
 const TYPES={
+ stockStar:{n:'天選股神',line:'牌桌胡了，股票也紅了，換表哥來問你明牌。',adv:'好手氣不一定會連莊。先把一部分獲利存起來，替下次的自己留個紅包。'},
+ leekBoss:{n:'韭菜霸主',line:'牌桌上放槍，股市裡套牢，表哥還問你明年要不要再來。',adv:'先別急著翻本。下次先留好生活費，再決定自己能承受多少損失。'},
  gambler:{n:'梭哈戰神',line:'人生就是一場豪賭，你永遠押最大那一格。',adv:'給自己設一條停損線，把一部分錢放進穩定的地方，輸了也不傷本。'},
  grower:{n:'投資自己派',line:'你相信最好的投資標的就是自己。',adv:'學習之外，也讓一部分錢自動存起來，給未來多一層保障。'},
  filial:{n:'孝親天使',line:'紅包到你手上，最後都回到家人身上。',adv:'照顧家人之前，也先照顧好自己的存款。'},
@@ -529,7 +533,13 @@ function scores(){
  return s;
 }
 function typeOf(s){
- if(s.risk>=5)return'gambler';
+ const table=S.res[0]?.allInRoll,stock=S.res[2]?.allInRoll;
+ if(table===false && stock===false)return'leekBoss';
+ if(table===true && stock===true){
+  const amount=finalAmt();
+  if(amount>250000)return'stockStar';
+  if(amount>200000)return'gambler';
+ }
  if(s.growth>=3)return'grower';
  if(s.family>=3)return'filial';
  if(s.spend>=3)return'spender';
